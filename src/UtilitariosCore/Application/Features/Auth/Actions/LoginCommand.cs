@@ -37,13 +37,17 @@ public record LoginCommand : IRequest<Result<LoginDto>>
                 ["user"] = user.Username
             };
 
-            string token = jwtUtil.GenerateToken(user.Id.ToString());
+            string accessToken = jwtUtil.GenerateToken(user.Id.ToString());
+            
+            // TODO: Implementar RefreshToken real (guardar en BD)
+            string refreshToken = Guid.NewGuid().ToString("N");
 
             var response = new LoginDto
             {
-                TokenType = "Bearer",
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
                 ExpiresIn = expiresIn,
-                AccessToken = token
+                TokenType = "Bearer"
             };
 
             return response;

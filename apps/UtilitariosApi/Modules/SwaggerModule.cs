@@ -10,6 +10,13 @@ public static class SwaggerModule
 
         services.AddSwaggerGen(options =>
         {
+            // Configuración para manejar IFormFile
+            options.MapType<IFormFile>(() => new OpenApiSchema
+            {
+                Type = "string",
+                Format = "binary"
+            });
+
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.Http,

@@ -1,14 +1,12 @@
-using UtilitariosApi.Shared.Extensions;
-using UtilitariosApi.Shared.Filters;
-using UtilitariosCore.Application.Features.Auth.Actions;
-using UtilitariosCore.Application.Features.Auth.Dtos;
-using UtilitariosCore.Application.Features.Permissions.Dtos;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using UtilitariosApi.Shared.Extensions;
+using UtilitariosCore.Application.Features.Auth.Actions;
+using UtilitariosCore.Application.Features.Auth.Dtos;
 
 namespace UtilitariosApi.Controllers;
 
-[Route("api/auth")]
+[Route("api/[controller]")]
 [ApiController]
 public class AuthController(ISender sender) : ControllerBase
 {
@@ -16,25 +14,26 @@ public class AuthController(ISender sender) : ControllerBase
     public async Task<ActionResult<LoginDto>> Login([FromBody] LoginCommand command)
     {
         var response = await sender.Send(command);
-
         return response.ToActionResult();
     }
 
     [HttpGet("me")]
-    [AuthorizeJwt]
     public async Task<ActionResult<AuthMeDto>> Me()
     {
         var response = await sender.Send(new AuthMeQuery());
-
         return response.ToActionResult();
     }
 
-    [HttpPost("mapping-permissions")]
-    [AuthorizeJwt]
-    public async Task<ActionResult<IEnumerable<MappingPermissionDto>>> MappingPermissions([FromBody] MappingPermissionsCommand command)
+    // Endpoint temporal para generar hash de contraseña
+    [HttpPost("hash-password")]
+    public IActionResult HashPassword([FromBody] HashPasswordRequest request)
     {
-        var response = await sender.Send(command);
-
-        return response.ToActionResult();
+        var hash = UtilitariosCore.Shared.Utils.PasswordUtil.HashPassword(request.Password);
+        return Ok(new { password = request.Password, hash = hash });
     }
+}
+
+public record HashPasswordRequest
+{
+    public string Password { get; init; } = string.Empty;
 }

@@ -196,6 +196,7 @@ public class AccountController(ISender sender) : ControllerBase
     }
 
     [HttpPost("import")]
+    [Consumes("multipart/form-data")]
     public async Task<ActionResult<ImportExcelResult>> ImportExcel([FromForm] IFormFile file)
     {
         if (file is null || file.Length == 0)

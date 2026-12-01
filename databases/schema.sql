@@ -568,3 +568,71 @@ CREATE INDEX IX_TaskDetail_Status ON TaskDetail(Status);
 CREATE INDEX IX_Event_Type ON Event(Type);
 CREATE INDEX IX_Event_StartDate ON Event(StartDate);
 CREATE INDEX IX_Event_EndDate ON Event(EndDate);
+
+
+-- ================================
+-- AUTHENTICATION SYSTEM
+-- ================================
+
+-- Users table (usuarios del sistema)
+CREATE TABLE Users (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Username NVARCHAR(100) NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(500) NOT NULL,
+    UserType INT NOT NULL DEFAULT 1, -- 1: Normal, 2: Admin
+    SuperUser BIT NOT NULL DEFAULT 0,
+    CreatedAt DATETIMEOFFSET NOT NULL DEFAULT SYSDATETIMEOFFSET(),
+    UpdatedAt DATETIMEOFFSET NULL
+);
+
+-- UserDetail table (información adicional del usuario)
+CREATE TABLE UserDetail (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL UNIQUE,
+    Email NVARCHAR(200),
+    FullName NVARCHAR(200),
+    Phone NVARCHAR(20),
+    Avatar NVARCHAR(1000),
+    FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+);
+
+-- UserSessions table (sesiones activas de usuarios)
+CREATE TABLE UserSessions (
+    Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    UserId INT NOT NULL,
+    IpAddress NVARCHAR(50) NOT NULL,
+    UserAgent NVARCHAR(500) NOT NULL,
+    StartedAt DATETIMEOFFSET NOT NULL,
+    ExpiresAt DATETIMEOFFSET NOT NULL,
+    RevokedAt DATETIMEOFFSET NULL,
+    FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+);
+
+-- RefreshTokens table (tokens de refresco para mantener sesiones)
+CREATE TABLE RefreshTokens (
+    Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    SessionId UNIQUEIDENTIFIER NOT NULL,
+    TokenHash NVARCHAR(100) NOT NULL UNIQUE,
+    ExpiresAt DATETIMEOFFSET NOT NULL,
+    CreatedAt DATETIMEOFFSET NOT NULL,
+    UserId INT NOT NULL,
+    SessionExpiresAt DATETIMEOFFSET NOT NULL,
+    RotatedAt DATETIMEOFFSET NULL,
+    SessionRevokedAt DATETIMEOFFSET NULL,
+    FOREIGN KEY (SessionId) REFERENCES UserSessions(Id) ON DELETE CASCADE,
+    FOREIGN KEY (UserId) REFERENCES Users(Id)
+);
+
+-- Índices para autenticación
+CREATE INDEX IX_Users_Username ON Users(Username);
+CREATE INDEX IX_UserSessions_UserId ON UserSessions(UserId);
+CREATE INDEX IX_UserSessions_ExpiresAt ON UserSessions(ExpiresAt);
+CREATE INDEX IX_RefreshTokens_TokenHash ON RefreshTokens(TokenHash);
+CREATE INDEX IX_RefreshTokens_SessionId ON RefreshTokens(SessionId);
+CREATE INDEX IX_RefreshTokens_UserId ON RefreshTokens(UserId);
+CREATE INDEX IX_RefreshTokens_ExpiresAt ON RefreshTokens(ExpiresAt);
+
+-- Usuario por defecto (password: "admin123")
+-- Hash generado con BCrypt EnhancedHashPassword (WorkFactor: 13)
+INSERT INTO Users (Username, PasswordHash, UserType, SuperUser, CreatedAt)
+VALUES ('admin', '$2a$13$KWFYWCueLypbjM6og2WhJOmArLEEDmMk8pMWdz9eWBuKAtkjgucOS', 2, 1, SYSDATETIMEOFFSET());
